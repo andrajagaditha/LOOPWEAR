@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ImagePlus, X } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
+import { CATEGORIES, getDefaultSize, isValidSize } from '../lib/catalog';
+import SizeOptions from '../components/SizeOptions';
 
 export default function SellItem() {
   const { user, profile } = useAuth();
@@ -23,6 +25,11 @@ export default function SellItem() {
     description: '',
     meeting_point_id: '',
   });
+
+  // Ganti kategori → ukuran ikut menyesuaikan (mis. sepatu: 35–46)
+  const handleCategoryChange = (category) => {
+    setForm((prev) => ({ ...prev, category, size: getDefaultSize(category) }));
+  };
 
   useEffect(() => {
     supabase
@@ -60,6 +67,16 @@ export default function SellItem() {
 
     if (!profile?.whatsapp_number) {
       setError('Isi nomor WhatsApp Anda terlebih dahulu di halaman Profil sebelum menjual barang.');
+      return;
+    }
+
+    if (!isValidSize(form.category, form.size)) {
+      setError('Ukuran tidak sesuai dengan kategori yang dipilih.');
+      return;
+    }
+
+    if (Number(form.price) < 1000) {
+      setError('Harga minimal Rp 1.000.');
       return;
     }
 
@@ -185,13 +202,11 @@ export default function SellItem() {
             <select
               className="w-full px-3 py-2.5 rounded-xl border border-stone-300 bg-white"
               value={form.category}
-              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              onChange={(e) => handleCategoryChange(e.target.value)}
             >
-              <option value="atasan">Atasan</option>
-              <option value="bawahan">Bawahan</option>
-              <option value="jaket/outerwear">Jaket/Outerwear</option>
-              <option value="dress">Dress</option>
-              <option value="aksesori">Aksesori</option>
+              {CATEGORIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
             </select>
           </div>
 
@@ -202,9 +217,7 @@ export default function SellItem() {
               value={form.size}
               onChange={(e) => setForm({ ...form, size: e.target.value })}
             >
-              {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
+              <SizeOptions category={form.category} />
             </select>
           </div>
 
@@ -228,7 +241,7 @@ export default function SellItem() {
             <input
               type="number"
               required
-              min={0}
+              min={1000}
               placeholder="55000"
               className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"
               value={form.price}

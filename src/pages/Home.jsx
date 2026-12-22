@@ -4,6 +4,8 @@ import { Search, SlidersHorizontal } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import ItemCard from '../components/ItemCard';
+import SizeOptions from '../components/SizeOptions';
+import { CATEGORIES } from '../lib/catalog';
 
 export default function Home() {
   const { user } = useAuth();
@@ -100,14 +102,15 @@ export default function Home() {
           <select
             className="px-3 py-2 rounded-xl border border-stone-200 bg-white"
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setSize('');
+            }}
           >
             <option value="">Semua Kategori</option>
-            <option value="atasan">Atasan</option>
-            <option value="bawahan">Bawahan</option>
-            <option value="jaket/outerwear">Jaket / Outerwear</option>
-            <option value="dress">Dress</option>
-            <option value="aksesori">Aksesori</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
           </select>
 
           <select
@@ -116,9 +119,7 @@ export default function Home() {
             onChange={(e) => setSize(e.target.value)}
           >
             <option value="">Semua Ukuran</option>
-            {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
+            <SizeOptions category={category} />
           </select>
 
           <select

@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, MapPin, MessageCircle, UserCheck } from 'lucide-react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Loader2, MapPin, MessageCircle, QrCode, UserCheck } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
+import { useAuth } from '../context/AuthContext';
+import { apiPost } from '../lib/api';
 
 export default function ItemDetail() {
   const { id } = useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
   const [item, setItem] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -26,6 +32,22 @@ export default function ItemDetail() {
 
     fetchDetail();
   }, [id]);
+
+  const handleBuy = async () => {
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    setPayError('');
+    setPaying(true);
+    try {
+      const { orderId } = await apiPost('/api/create-order', { itemId: item.id });
+      navigate(`/bayar/${orderId}`);
+    } catch (err) {
+      setPayError(err.message);
+      setPaying(false);
+    }
+  };
 
   if (loading) return <div className="py-16 text-center text-stone-500">Memuat detail produk...</div>;
   if (!item) return <div className="py-16 text-center text-stone-500">Produk tidak ditemukan.</div>;
@@ -127,15 +149,38 @@ export default function ItemDetail() {
                 Barang Sudah Terjual
               </div>
             ) : (
-              <a
-                href={waUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Chat Penjual via WhatsApp
-              </a>
+              <div className="space-y-2.5">
+                {payError && (
+                  <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">
+                    {payError}
+                  </div>
+                )}
+
+                {user && item.seller_id === user.id ? (
+                  <div className="w-full py-3.5 rounded-xl bg-stone-100 text-stone-600 font-semibold text-center text-sm">
+                    Ini barang milik Anda
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleBuy}
+                    disabled={paying}
+                    className="w-full inline-flex items-center justify-center gap-2 bg-[#C00000] hover:bg-[#a30000] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition disabled:opacity-60"
+                  >
+                    {paying ? <Loader2 className="w-5 h-5 animate-spin" /> : <QrCode className="w-5 h-5" />}
+                    {paying ? 'Membuat QRIS...' : 'Bayar dengan QRIS'}
+                  </button>
+                )}
+
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  Chat Penjual via WhatsApp
+                </a>
+              </div>
             )}
           </div>
         </div>

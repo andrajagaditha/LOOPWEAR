@@ -8,6 +8,8 @@ import SellItem from './pages/SellItem';
 import ItemDetail from './pages/ItemDetail';
 import MyItems from './pages/MyItems';
 import Profile from './pages/Profile';
+import Payment from './pages/Payment';
+import MyOrders from './pages/MyOrders';
 
 export default function App() {
   return (
@@ -32,6 +34,22 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MyItems />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bayar/:orderId"
+            element={
+              <ProtectedRoute>
+                <Payment />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pesanan"
+            element={
+              <ProtectedRoute>
+                <MyOrders />
               </ProtectedRoute>
             }
           />

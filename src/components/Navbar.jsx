@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Package, User, LogOut } from 'lucide-react';
+import { PlusCircle, Package, Receipt, User, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
@@ -37,6 +37,14 @@ export default function Navbar() {
               >
                 <Package className="w-4 h-4" />
                 <span className="hidden sm:inline">Barang Saya</span>
+              </Link>
+              <Link
+                to="/pesanan"
+                className="p-2 text-stone-700 hover:text-[#C00000] rounded-lg transition text-sm font-medium flex items-center gap-1"
+                title="Pesanan"
+              >
+                <Receipt className="w-4 h-4" />
+                <span className="hidden sm:inline">Pesanan</span>
               </Link>
               <Link
                 to="/profil"
