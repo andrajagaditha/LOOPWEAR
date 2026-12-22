@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
+import ChatModal from '../components/ChatModal';
 
 const STATUS_STYLE = {
   pending: { label: 'Menunggu Pembayaran', cls: 'bg-orange-100 text-[#F26A2A]' },
@@ -15,12 +16,13 @@ export default function MyOrders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeChat, setActiveChat] = useState(null);
 
   useEffect(() => {
     supabase
       .from('orders')
       .select(
-        '*, buyer:profiles!orders_buyer_id_fkey(full_name, whatsapp_number), seller:profiles!orders_seller_id_fkey(full_name, whatsapp_number)'
+        '*, buyer:profiles!orders_buyer_id_fkey(full_name), seller:profiles!orders_seller_id_fkey(full_name)'
       )
       .order('created_at', { ascending: false })
       .then(({ data }) => {
@@ -48,8 +50,8 @@ export default function MyOrders() {
           {orders.map((o) => {
             const isBuyer = o.buyer_id === user.id;
             const other = isBuyer ? o.seller : o.buyer;
+            const otherId = isBuyer ? o.seller_id : o.buyer_id;
             const style = STATUS_STYLE[o.status] || STATUS_STYLE.pending;
-            const phone = (other?.whatsapp_number || '').replace(/\D/g, '');
 
             return (
               <div key={o.id} className="bg-white p-4 rounded-2xl border border-stone-200 space-y-3">
@@ -93,22 +95,37 @@ export default function MyOrders() {
                       Lihat Detail
                     </Link>
                   )}
-                  {o.status === 'paid' && phone && (
-                    <a
-                      href={`https://wa.me/${phone}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3.5 py-2 rounded-xl"
+                  {o.status === 'paid' && o.item_id && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveChat({
+                          item: { id: o.item_id, title: o.item_title },
+                          receiverId: otherId,
+                          receiverName: other?.full_name,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-semibold bg-red-50 text-[#C00000] hover:bg-red-100 px-3.5 py-2 rounded-xl transition"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
-                      Hubungi {isBuyer ? 'Penjual' : 'Pembeli'}
-                    </a>
+                      Chat {isBuyer ? 'Penjual' : 'Pembeli'}
+                    </button>
                   )}
                 </div>
               </div>
             );
           })}
         </div>
+      )}
+
+      {activeChat && (
+        <ChatModal
+          isOpen={Boolean(activeChat)}
+          onClose={() => setActiveChat(null)}
+          item={activeChat.item}
+          receiverId={activeChat.receiverId}
+          receiverName={activeChat.receiverName}
+        />
       )}
     </div>
   );

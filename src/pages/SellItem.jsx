@@ -7,7 +7,7 @@ import { CATEGORIES, getDefaultSize, isValidSize } from '../lib/catalog';
 import SizeOptions from '../components/SizeOptions';
 
 export default function SellItem() {
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [meetingPoints, setMeetingPoints] = useState([]);
@@ -64,11 +64,6 @@ export default function SellItem() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
-    if (!profile?.whatsapp_number) {
-      setError('Isi nomor WhatsApp Anda terlebih dahulu di halaman Profil sebelum menjual barang.');
-      return;
-    }
 
     if (!isValidSize(form.category, form.size)) {
       setError('Ukuran tidak sesuai dengan kategori yang dipilih.');

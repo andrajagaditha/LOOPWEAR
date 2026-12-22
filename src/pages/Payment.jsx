@@ -13,6 +13,7 @@ import {
 import { supabase } from '../lib/supabaseClient';
 import { apiPost } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import ChatModal from '../components/ChatModal';
 
 const POLL_MS = 4000;
 
@@ -32,12 +33,13 @@ export default function Payment() {
   const [loading, setLoading] = useState(true);
   const [now, setNow] = useState(Date.now());
   const [syncError, setSyncError] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   // Ambil data order (RLS: hanya pembeli/penjual order ini yang bisa melihat)
   useEffect(() => {
     supabase
       .from('orders')
-      .select('*, seller:profiles!orders_seller_id_fkey(full_name, whatsapp_number)')
+      .select('*, seller:profiles!orders_seller_id_fkey(full_name)')
       .eq('id', orderId)
       .maybeSingle()
       .then(({ data }) => {
@@ -92,10 +94,6 @@ export default function Payment() {
   }
 
   const remaining = order.expires_at ? new Date(order.expires_at).getTime() - now : 0;
-  const cleanPhone = (order.seller?.whatsapp_number || '').replace(/\D/g, '');
-  const waText = encodeURIComponent(
-    `Halo Kak ${order.seller?.full_name || ''}, saya sudah membayar "${order.item_title}" (${formatRp(order.amount)}) via QRIS di LOOPWEAR. Kapan bisa ketemu${order.meeting_point_name ? ` di ${order.meeting_point_name}` : ''} untuk ambil barangnya?`
-  );
 
   return (
     <div className="max-w-md mx-auto">
@@ -179,16 +177,15 @@ export default function Payment() {
               </div>
             )}
 
-            {cleanPhone && (
-              <a
-                href={`https://wa.me/${cleanPhone}?text=${waText}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition"
+            {order.item_id && (
+              <button
+                type="button"
+                onClick={() => setIsChatOpen(true)}
+                className="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#C00000] hover:bg-[#a30000] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition"
               >
                 <MessageCircle className="w-5 h-5" />
-                Hubungi Penjual via WhatsApp
-              </a>
+                Chat Penjual
+              </button>
             )}
           </div>
         )}
@@ -214,6 +211,16 @@ export default function Payment() {
           </div>
         )}
       </div>
+
+      {order.item_id && (
+        <ChatModal
+          isOpen={isChatOpen}
+          onClose={() => setIsChatOpen(false)}
+          item={{ id: order.item_id, title: order.item_title }}
+          receiverId={order.seller_id}
+          receiverName={order.seller?.full_name}
+        />
+      )}
     </div>
   );
 }

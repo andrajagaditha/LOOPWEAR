@@ -1,10 +1,43 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PlusCircle, Package, Receipt, User, LogOut } from 'lucide-react';
+import { PlusCircle, Package, Receipt, MessageCircle, User, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { supabase } from '../lib/supabaseClient';
 
 export default function Navbar() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const [hasUnread, setHasUnread] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setHasUnread(false);
+      return;
+    }
+
+    const checkUnread = async () => {
+      const { count } = await supabase
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('receiver_id', user.id)
+        .eq('is_read', false);
+
+      setHasUnread((count || 0) > 0);
+    };
+
+    checkUnread();
+
+    const channel = supabase
+      .channel(`navbar-unread-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'messages', filter: `receiver_id=eq.${user.id}` },
+        () => checkUnread()
+      )
+      .subscribe();
+
+    return () => supabase.removeChannel(channel);
+  }, [user]);
 
   const handleLogout = async () => {
     await signOut();
@@ -45,6 +78,17 @@ export default function Navbar() {
               >
                 <Receipt className="w-4 h-4" />
                 <span className="hidden sm:inline">Pesanan</span>
+              </Link>
+              <Link
+                to="/chat"
+                className="relative p-2 text-stone-700 hover:text-[#C00000] rounded-lg transition text-sm font-medium flex items-center gap-1"
+                title="Chat"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span className="hidden sm:inline">Chat</span>
+                {hasUnread && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#C00000]" />
+                )}
               </Link>
               <Link
                 to="/profil"

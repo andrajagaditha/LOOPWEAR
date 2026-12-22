@@ -7,7 +7,6 @@ export default function Profile() {
   const [form, setForm] = useState({
     full_name: '',
     major: '',
-    whatsapp_number: '',
   });
   const [saved, setSaved] = useState(false);
 
@@ -16,7 +15,6 @@ export default function Profile() {
       setForm({
         full_name: profile.full_name || '',
         major: profile.major || '',
-        whatsapp_number: profile.whatsapp_number || '',
       });
     }
   }, [profile]);
@@ -29,7 +27,6 @@ export default function Profile() {
       .update({
         full_name: form.full_name.trim(),
         major: form.major.trim(),
-        whatsapp_number: form.whatsapp_number.trim(),
       })
       .eq('id', user.id);
 
@@ -69,23 +66,6 @@ export default function Profile() {
             value={form.major}
             onChange={(e) => setForm({ ...form, major: e.target.value })}
           />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-stone-700 mb-1">
-            Nomor WhatsApp (Format 628...)
-          </label>
-          <input
-            type="tel"
-            required
-            placeholder="6281234567890"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"
-            value={form.whatsapp_number}
-            onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
-          />
-          <p className="text-xs text-stone-500 mt-1">
-            Nomor ini digunakan otomatis saat pembeli menekan tombol Chat WhatsApp.
-          </p>
         </div>
 
         <button

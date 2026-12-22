@@ -7,7 +7,6 @@ export default function Register() {
   const [form, setForm] = useState({
     fullName: '',
     major: '',
-    whatsapp: '',
     email: '',
     password: '',
   });
@@ -35,7 +34,6 @@ export default function Register() {
         data: {
           full_name: form.fullName.trim(),
           major: form.major.trim(),
-          whatsapp_number: form.whatsapp.trim(),
         },
       },
     });
@@ -83,18 +81,6 @@ export default function Register() {
             className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:border-[#C00000]"
             value={form.major}
             onChange={(e) => setForm({ ...form, major: e.target.value })}
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-stone-700 mb-1">Nomor WhatsApp (Format 628...)</label>
-          <input
-            type="tel"
-            required
-            placeholder="6281234567890"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:outline-none focus:border-[#C00000]"
-            value={form.whatsapp}
-            onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
           />
         </div>
 

@@ -10,6 +10,7 @@ import MyItems from './pages/MyItems';
 import Profile from './pages/Profile';
 import Payment from './pages/Payment';
 import MyOrders from './pages/MyOrders';
+import Chat from './pages/Chat';
 
 export default function App() {
   return (
@@ -50,6 +51,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MyOrders />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/chat"
+            element={
+              <ProtectedRoute>
+                <Chat />
               </ProtectedRoute>
             }
           />

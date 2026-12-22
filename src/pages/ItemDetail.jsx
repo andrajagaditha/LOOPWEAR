@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, MapPin, MessageCircle, QrCode, UserCheck } from 'lu
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { apiPost } from '../lib/api';
+import ChatModal from '../components/ChatModal';
 
 export default function ItemDetail() {
   const { id } = useParams();
@@ -14,12 +15,13 @@ export default function ItemDetail() {
   const [item, setItem] = useState(null);
   const [activeImage, setActiveImage] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     const fetchDetail = async () => {
       const { data } = await supabase
         .from('items')
-        .select('*, profiles(full_name, major, whatsapp_number), meeting_points(name), item_images(image_url, sort_order)')
+        .select('*, profiles(full_name, major), meeting_points(name), item_images(image_url, sort_order)')
         .eq('id', id)
         .single();
 
@@ -56,13 +58,7 @@ export default function ItemDetail() {
     ? item.item_images
     : [{ image_url: 'https://placehold.co/600x700?text=LOOPWEAR' }];
 
-  // Format link WhatsApp tanpa menampilkan nomor mentah di halaman
-  const cleanPhone = (item.profiles?.whatsapp_number || '').replace(/\D/g, '');
   const formattedPrice = `Rp ${Number(item.price).toLocaleString('id-ID')}`;
-  const waText = encodeURIComponent(
-    `Halo Kak ${item.profiles?.full_name || ''}, saya tertarik dengan "${item.title}" (${formattedPrice}) di LOOPWEAR. Apakah masih tersedia untuk COD di ${item.meeting_points?.name}?`
-  );
-  const waUrl = `https://wa.me/${cleanPhone}?text=${waText}`;
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -161,30 +157,45 @@ export default function ItemDetail() {
                     Ini barang milik Anda
                   </div>
                 ) : (
-                  <button
-                    onClick={handleBuy}
-                    disabled={paying}
-                    className="w-full inline-flex items-center justify-center gap-2 bg-[#C00000] hover:bg-[#a30000] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition disabled:opacity-60"
-                  >
-                    {paying ? <Loader2 className="w-5 h-5 animate-spin" /> : <QrCode className="w-5 h-5" />}
-                    {paying ? 'Membuat QRIS...' : 'Bayar dengan QRIS'}
-                  </button>
-                )}
+                  <>
+                    <button
+                      onClick={handleBuy}
+                      disabled={paying}
+                      className="w-full inline-flex items-center justify-center gap-2 bg-[#C00000] hover:bg-[#a30000] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition disabled:opacity-60"
+                    >
+                      {paying ? <Loader2 className="w-5 h-5 animate-spin" /> : <QrCode className="w-5 h-5" />}
+                      {paying ? 'Membuat QRIS...' : 'Bayar dengan QRIS'}
+                    </button>
 
-                <a
-                  href={waUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold py-3.5 px-6 rounded-xl shadow-sm transition"
-                >
-                  <MessageCircle className="w-5 h-5" />
-                  Chat Penjual via WhatsApp
-                </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!user) {
+                          navigate('/login');
+                          return;
+                        }
+                        setIsChatOpen(true);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-stone-300 bg-white text-stone-800 font-semibold hover:bg-stone-50 transition"
+                    >
+                      <MessageCircle className="w-5 h-5" />
+                      Chat Penjual
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
         </div>
       </div>
+
+      <ChatModal
+        isOpen={isChatOpen}
+        onClose={() => setIsChatOpen(false)}
+        item={item}
+        receiverId={item.seller_id}
+        receiverName={item.profiles?.full_name}
+      />
     </div>
   );
 }
